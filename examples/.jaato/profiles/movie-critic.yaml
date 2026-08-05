@@ -1,0 +1,27 @@
+name: movie-critic
+description: Movie critic whose persona body is authored & versioned in Langfuse
+# Point --agent at the persona in .jaato/prompts/langfuse-managed-critic.md,
+# which body-wires the langfuse_prompt.py prefetch.
+provider: anthropic
+model: claude-sonnet-4-20250514
+
+# Langfuse credentials for the prefetch fetch. These can also come from the
+# process environment; shown here to illustrate per-profile wiring (secret-URI
+# values like pass://... are resolved by jaato's SecretResolver).
+env:
+  LANGFUSE_PUBLIC_KEY: "${LANGFUSE_PUBLIC_KEY}"
+  LANGFUSE_SECRET_KEY: "${LANGFUSE_SECRET_KEY}"
+  LANGFUSE_HOST: "${LANGFUSE_HOST}"
+
+# The prefetch compiles {{criticlevel}} / {{movie}} from agent_params; mirror
+# the prompt's required variables here so spawns are validated.
+spawn_payload_schema:
+  type: object
+  additionalProperties: false
+  properties:
+    criticlevel:
+      type: string
+      default: expert
+    movie:
+      type: string
+  required: [movie]

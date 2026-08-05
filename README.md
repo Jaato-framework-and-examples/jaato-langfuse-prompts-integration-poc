@@ -1,0 +1,109 @@
+# jaato-langfuse-prompts
+
+> **Proof of concept.** Langfuse Prompt Management integration for
+> [jaato](https://github.com/jaato-framework-and-examples/jaato) — pull
+> versioned, label-controlled prompts authored in the **Langfuse UI** into your
+> agent personas at prompt-build time. **Langfuse is the source of truth:** edit
+> a prompt, move its `production` label, and the next jaato session picks it up —
+> no jaato redeploy, no file change.
+
+This is a standalone package (stdlib-only, no jaato or Langfuse SDK dependency).
+It plugs into jaato purely through the existing **prefetch directive** seam — the
+framework needs no knowledge of it.
+
+## How it works
+
+jaato personas are expanded at session-configure time. The prefetch directive
+`{{!py:script.py args}}` runs a `render(context, args) -> str` script whose
+return value is spliced into the system prompt. This package provides the client
+that script calls:
+
+```
+persona.md ──{{!py:scripts/langfuse_prompt.py movie-critic production}}──▶
+  render() ──▶ get_prompt("movie-critic", label="production").compiled_text(**agent_params)
+           ──▶ Langfuse GET /api/public/v2/prompts/movie-critic?label=production
+```
+
+## Install
+
+```bash
+pip install jaato-langfuse-prompts        # once published
+# or, from source:
+pip install -e .
+```
+
+Install it into the same environment as your jaato **runner**, so prefetch
+scripts can `import jaato_langfuse_prompts`.
+
+## Quickstart
+
+1. **Credentials** (same keys jaato uses for Langfuse tracing):
+
+   ```bash
+   export LANGFUSE_PUBLIC_KEY=pk-lf-...
+   export LANGFUSE_SECRET_KEY=sk-lf-...
+   export LANGFUSE_HOST=https://cloud.langfuse.com   # or your region / self-host
+   ```
+
+2. **Author a prompt** in Langfuse with a `production` label and `{{variable}}`
+   placeholders — see
+   [Langfuse Prompt Management](https://langfuse.com/docs/prompt-management/get-started).
+   Example `movie-critic` (text): `As a {{criticlevel}} critic, do you like {{movie}}?`
+
+3. **Copy the example** `.jaato/` into your jaato workspace (or merge the pieces):
+
+   ```
+   examples/.jaato/
+     scripts/langfuse_prompt.py            # the prefetch script
+     prompts/langfuse-managed-critic.md    # persona that body-wires it
+     profiles/movie-critic.yaml            # wires keys + spawn schema
+   ```
+
+4. **Run** the `movie-critic` agent with `agent_params = {"movie": "Dune 2"}`.
+   The prefetch fetches `movie-critic@production`, compiles the placeholders, and
+   the persona is built from the Langfuse-managed body.
+
+## Programmatic use
+
+```python
+from jaato_langfuse_prompts import get_prompt
+
+prompt = get_prompt("movie-critic", label="production")     # or version=3
+text = prompt.compiled_text(criticlevel="expert", movie="Dune 2")
+# -> "As an expert critic, do you like Dune 2?"
+```
+
+`get_prompt(name, *, label="production", version=None, host=None, public_key=None,
+secret_key=None, cache_ttl=60.0, timeout=10.0, fallback=None)`
+
+- **Caching** — short-TTL in-process cache (default 60s) absorbs the repeated
+  `configure()` expansions; `cache_ttl=0` disables.
+- **Fallback / failure** — pass `fallback=` to return a checked-in copy when
+  Langfuse is unreachable; without it the client raises, so a strict `{{!py:}}`
+  prefetch fails loud (best-effort `{{!py?:}}` degrades to an inline marker).
+- **Text vs chat** — `compile(**vars)` returns a string (text) or `[{role,
+  content}]` (chat); `compiled_text()` flattens chat to `ROLE: content` lines for
+  embedding in a single-string persona.
+
+## Live check
+
+```bash
+pip install -e ".[dev]"
+pytest -q                                  # mocked-HTTP unit tests
+LANGFUSE_PUBLIC_KEY=... LANGFUSE_SECRET_KEY=... \
+  python -c "from jaato_langfuse_prompts import get_prompt; \
+    print(get_prompt('movie-critic').compiled_text(criticlevel='expert', movie='Dune 2'))"
+```
+
+## Roadmap
+
+- **Link prompt → trace** — stamp `langfuse.prompt.name` / `langfuse.prompt.version`
+  on jaato's generation span so Langfuse reports per-prompt-version performance.
+- **Chat-native personas** — today chat prompts are flattened into the single
+  persona string.
+- **Push / migrate** — a "sync local `.jaato/agents/*.md` → Langfuse" path
+  (files-as-authority), the mirror of this pull-first PoC.
+
+## License
+
+MIT
