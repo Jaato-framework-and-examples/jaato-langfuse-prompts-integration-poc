@@ -109,6 +109,12 @@ class TestFetch:
         assert lp._build_url("https://h", "movie-critic", "production", 3) == \
             "https://h/api/public/v2/prompts/movie-critic?version=3"
 
+    def test_build_url_encodes_folder_style_name(self):
+        # Slashes in a prompt name (Langfuse "folders", e.g. jaato/tests/test1)
+        # must be percent-encoded, or the fetch 404s on the wrong path.
+        assert lp._build_url("https://h", "jaato/tests/test1", "latest", None) == \
+            "https://h/api/public/v2/prompts/jaato%2Ftests%2Ftest1?label=latest"
+
     def test_fetch_parses_text_prompt_and_sends_basic_auth(self, monkeypatch):
         opener = _FakeOpener(payload={
             "name": "movie-critic", "version": 4, "type": "text",
