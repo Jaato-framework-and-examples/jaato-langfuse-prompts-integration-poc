@@ -87,13 +87,32 @@ secret_key=None, cache_ttl=60.0, timeout=10.0, fallback=None)`
 
 ## Live check
 
+Mocked-HTTP unit tests need no credentials:
+
 ```bash
 pip install -e ".[dev]"
-pytest -q                                  # mocked-HTTP unit tests
-LANGFUSE_PUBLIC_KEY=... LANGFUSE_SECRET_KEY=... \
-  python -c "from jaato_langfuse_prompts import get_prompt; \
-    print(get_prompt('movie-critic').compiled_text(criticlevel='expert', movie='Dune 2'))"
+pytest -q
 ```
+
+To hit a real Langfuse project, use the bundled smoke script
+[`examples/try_live.py`](examples/try_live.py) — it fetches a prompt by name and
+compiles it with `key=value` variables:
+
+```bash
+export LANGFUSE_PUBLIC_KEY=pk-lf-... LANGFUSE_SECRET_KEY=sk-lf-...
+export LANGFUSE_HOST=https://cloud.langfuse.com   # EU; use us./self-host as needed
+
+# folder-style name + two variables; defaults to the auto 'latest' label
+python examples/try_live.py jaato/tests/test1 var1=hello var2=world
+
+# pin a label or version instead
+python examples/try_live.py jaato/tests/test1 --label production var1=a var2=b
+python examples/try_live.py jaato/tests/test1 --version 2 var1=a var2=b
+```
+
+A newly created prompt may only carry Langfuse's auto `latest` label until you
+promote a version to `production` in the UI — hence the script defaults to
+`latest`.
 
 ## Roadmap
 
