@@ -18,7 +18,7 @@ like ``As a {{criticlevel}} critic, do you like {{movie}}?`` is filled from
 ``agent_params = {"criticlevel": "expert", "movie": "Dune 2"}``.
 """
 
-from jaato_langfuse_prompts import get_prompt
+from jaato_langfuse_prompts import get_prompt, prompt_link_attributes
 
 
 def render(context, args):
@@ -39,6 +39,16 @@ def render(context, args):
         # of failing the turn when Langfuse is unreachable.
         # fallback="You are a helpful assistant.",
     )
+
+    # Link this session's generations to the resolved prompt version so Langfuse
+    # reports per-prompt-version performance. Guarded: no-op on jaato versions
+    # without the hook, and never fails the prefetch.
+    session = getattr(context, "session", None)
+    if session is not None and hasattr(session, "set_llm_span_attributes"):
+        try:
+            session.set_llm_span_attributes(prompt_link_attributes(prompt))
+        except Exception:
+            pass
 
     # Fill {{var}} placeholders from the spawn params; unknown placeholders are
     # left intact so a downstream template layer can still resolve them.

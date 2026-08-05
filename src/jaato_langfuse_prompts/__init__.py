@@ -134,6 +134,27 @@ def _substitute(text: str, variables: Dict[str, Any]) -> str:
     )
 
 
+# --- trace linking ---------------------------------------------------------
+
+def prompt_link_attributes(prompt: LangfusePrompt) -> Dict[str, Any]:
+    """Langfuse span attributes linking a generation to this prompt version.
+
+    Feed the result to jaato's vendor-neutral hook so Langfuse links the
+    trace's generations to the managed prompt and reports per-version
+    performance (cost / latency / quality)::
+
+        prompt = get_prompt("movie-critic", label="production")
+        context.session.set_llm_span_attributes(prompt_link_attributes(prompt))
+
+    Langfuse reads ``langfuse.observation.prompt.name`` /
+    ``langfuse.observation.prompt.version`` off the generation observation.
+    """
+    return {
+        "langfuse.observation.prompt.name": prompt.name,
+        "langfuse.observation.prompt.version": prompt.version,
+    }
+
+
 # --- fetch + cache ---------------------------------------------------------
 
 _CACHE: Dict[str, "tuple[float, LangfusePrompt]"] = {}

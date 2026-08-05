@@ -17,6 +17,7 @@ from jaato_langfuse_prompts import (
     fetch_prompt,
     get_prompt,
     clear_cache,
+    prompt_link_attributes,
 )
 
 _KEYS = ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_HOST")
@@ -90,6 +91,14 @@ class TestCompile:
         p = LangfusePrompt(name="n", version=1, type="text",
                            prompt="hi {{known}} and {{unknown}}")
         assert p.compile(known="X") == "hi X and {{unknown}}"
+
+    def test_prompt_link_attributes(self):
+        p = LangfusePrompt(name="jaato/tests/test1", version=3, type="text",
+                           prompt="x")
+        assert prompt_link_attributes(p) == {
+            "langfuse.observation.prompt.name": "jaato/tests/test1",
+            "langfuse.observation.prompt.version": 3,
+        }
 
     def test_compiled_text_flattens_chat(self):
         p = LangfusePrompt(name="n", version=1, type="chat", prompt=[

@@ -114,10 +114,28 @@ A newly created prompt may only carry Langfuse's auto `latest` label until you
 promote a version to `production` in the UI — hence the script defaults to
 `latest`.
 
-## Roadmap
+## Trace linking (per-prompt-version performance)
 
-- **Link prompt → trace** — stamp `langfuse.prompt.name` / `langfuse.prompt.version`
-  on jaato's generation span so Langfuse reports per-prompt-version performance.
+When the prefetch resolves a prompt, it also links this session's generations to
+that prompt version — so Langfuse reports cost/latency/quality **per prompt
+version** and you can compare versions on real traffic. It uses jaato's
+vendor-neutral hook (`JaatoSession.set_llm_span_attributes`, jaato ≥ the commit
+that adds it) to stamp `langfuse.observation.prompt.name` /
+`langfuse.observation.prompt.version` on the generation spans. The example
+prefetch does this automatically (guarded — a no-op on jaato builds without the
+hook); to do it by hand:
+
+```python
+from jaato_langfuse_prompts import get_prompt, prompt_link_attributes
+
+prompt = get_prompt("movie-critic", label="production")
+context.session.set_llm_span_attributes(prompt_link_attributes(prompt))
+```
+
+Requires the [tracing integration](https://github.com/jaato-framework-and-examples/jaato)
+to be enabled so generation spans are exported to Langfuse.
+
+## Roadmap
 - **Chat-native personas** — today chat prompts are flattened into the single
   persona string.
 - **Push / migrate** — a "sync local `.jaato/agents/*.md` → Langfuse" path
