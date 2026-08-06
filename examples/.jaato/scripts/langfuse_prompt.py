@@ -22,8 +22,11 @@ from jaato_langfuse_prompts import get_prompt, prompt_link_attributes
 
 
 def render(context, args):
-    # args: "<prompt-name> [label]"   (label defaults to "production")
-    parts = (args or "").split()
+    # jaato hands render() ``args`` as a ``List[str]`` — dynamic_instructions splits
+    # the directive tail on whitespace before calling. Accept a plain string too so
+    # manual/test callers (e.g. examples/try_live.py) still work.
+    #   {{!py?:scripts/langfuse_prompt.py <prompt-name> [label]}}  (label default: production)
+    parts = args.split() if isinstance(args, str) else list(args or [])
     if not parts:
         return "[script error: langfuse_prompt.py needs a prompt name]"
     name = parts[0]

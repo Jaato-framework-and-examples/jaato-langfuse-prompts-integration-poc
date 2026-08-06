@@ -184,3 +184,48 @@ class TestGetPromptCachingAndFallback:
         with _patch_opener(monkeypatch, opener):
             with pytest.raises(LangfusePromptError):
                 get_prompt("n")
+
+
+# --- example prefetch script: render() arg contract ------------------------
+# jaato calls render(context, args) with args as a List[str] (dynamic_instructions
+# splits the directive tail). The example must accept that — a `(args or "").split()`
+# assuming a string raises AttributeError on every directive at session-config time.
+
+def _load_example_render():
+    import importlib.util
+    import pathlib
+
+    path = (pathlib.Path(__file__).resolve().parent.parent
+            / "examples" / ".jaato" / "scripts" / "langfuse_prompt.py")
+    spec = importlib.util.spec_from_file_location("_example_langfuse_prompt", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.render
+
+
+class _Ctx:
+    agent_params = {"movie": "Dune 2"}
+
+
+class TestExampleRenderArgs:
+    _PAYLOAD = {"name": "movie-critic", "version": 1, "type": "text",
+                "prompt": "As a {{level}} critic, do you like {{movie}}?",
+                "labels": ["production"], "config": {}}
+
+    def test_render_accepts_list_args(self, monkeypatch):
+        # The real jaato contract; regression for the AttributeError bug.
+        render = _load_example_render()
+        with _patch_opener(monkeypatch, _FakeOpener(payload=self._PAYLOAD)):
+            out = render(_Ctx(), ["movie-critic", "production"])
+        assert not out.startswith("[script error")
+        assert "do you like Dune 2?" in out
+
+    def test_render_tolerates_string_args(self, monkeypatch):
+        render = _load_example_render()
+        with _patch_opener(monkeypatch, _FakeOpener(payload=self._PAYLOAD)):
+            out = render(_Ctx(), "movie-critic production")
+        assert "do you like Dune 2?" in out
+
+    def test_render_empty_args_returns_marker(self):
+        render = _load_example_render()
+        assert render(_Ctx(), []).startswith("[script error")
