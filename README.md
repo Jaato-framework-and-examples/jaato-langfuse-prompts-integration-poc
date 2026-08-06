@@ -24,6 +24,21 @@ persona.md ──{{!py:scripts/langfuse_prompt.py movie-critic production}}─�
            ──▶ Langfuse GET /api/public/v2/prompts/movie-critic?label=production
 ```
 
+## Design principle: Langfuse owns the words, the repo owns the code
+
+**Langfuse controls the *words*; the repo controls the *code*.** Moving prose
+out of git — into a UI where PMs and prompt engineers can iterate without a
+redeploy — is the win this integration is for. Letting that same UI move
+*executable directives* out of git is the thing to refuse by default.
+
+Concretely: a fetched Langfuse body is **data**, not a directive carrier. jaato
+expands prefetch directives (`{{!py:...}}`) exactly once, over the on-disk
+persona, *before* this script's return value is spliced in — so a `{{!py:...}}`
+string that appears inside a Langfuse-authored body is inert text, never a live
+hook. That single-pass expansion is the boundary, and it's the right one: a
+prompt author gets the words, an engineer (via code review + git) still owns
+anything that executes.
+
 ## Install
 
 ```bash
