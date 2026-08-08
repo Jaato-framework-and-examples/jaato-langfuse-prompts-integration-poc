@@ -6,8 +6,11 @@ provider: anthropic
 model: claude-sonnet-4-20250514
 
 # Langfuse credentials for the prefetch fetch. These can also come from the
-# process environment; shown here to illustrate per-profile wiring (secret-URI
-# values like pass://... are resolved by jaato's SecretResolver).
+# process environment; shown here to illustrate per-profile wiring with
+# ${ENV_VAR} interpolation (public-checkout friendly — needs no premium).
+# (secret-URI values like pass://... are also resolvable, but that scheme's
+# resolver ships only in the private jaato-premium package; on a public
+# checkout it fails silently, so use the ${ENV_VAR} form below.)
 env:
   LANGFUSE_PUBLIC_KEY: "${LANGFUSE_PUBLIC_KEY}"
   LANGFUSE_SECRET_KEY: "${LANGFUSE_SECRET_KEY}"
